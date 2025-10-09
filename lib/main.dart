@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-void main() => runApp(const MyApp());
+void main() {
+  runApp(const MyApp());
+}
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -8,168 +10,141 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Calculadora',
-      home: Scaffold(
-        appBar: AppBar(
-          title: const Text('Calculadora'),
-        ),
-        body: const CalculatorBody(),
-      ),
+      debugShowCheckedModeBanner: false,
+      title: 'Calculadora Simple',
+      theme: ThemeData(primarySwatch: Colors.blue),
+      home: const CalculadoraPage(),
     );
   }
 }
 
-class CalculatorBody extends StatefulWidget {
-  const CalculatorBody({super.key});
+class CalculadoraPage extends StatefulWidget {
+  const CalculadoraPage({super.key});
 
   @override
-  State<CalculatorBody> createState() => _CalculatorBodyState();
+  State<CalculadoraPage> createState() => _CalculadoraPageState();
 }
 
-class _CalculatorBodyState extends State<CalculatorBody> {
-  String output = "0";
-  String _output = "0";
-  double num1 = 0;
-  double num2 = 0;
-  String operand = "";
-  String prevOperand = "";
+class _CalculadoraPageState extends State<CalculadoraPage> {
+  final TextEditingController num1Controller = TextEditingController();
+  final TextEditingController num2Controller = TextEditingController();
+  String resultado = '';
 
-  Widget buildButton(String buttonText) {
-    return Expanded(
-      child: OutlinedButton(
-        style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.all(24.0),
-        ),
-        child: Text(
-          buttonText,
-          style: const TextStyle(fontSize: 20.0, fontWeight: FontWeight.bold),
-        ),
-        onPressed: () => buttonPressed(buttonText),
-      ),
-    );
-  }
+  void calcular(String operacion) {
+    final texto1 = num1Controller.text.trim();
+    final texto2 = num2Controller.text.trim();
 
-  void buttonPressed(String buttonText) {
-    if (buttonText == "AC") {
-      _output = "0";
-      num1 = 0;
-      num2 = 0;
-      operand = "";
-      prevOperand = "";
-    } else if (buttonText == "+" ||
-        buttonText == "-" ||
-        buttonText == "/" ||
-        buttonText == "x") {
-      // Validación: No hacer nada si se presiona un operador al inicio
-      if (_output == "0" && operand == "") {
-        return;
-      }
+    // Validar si los campos están vacíos
+    if (texto1.isEmpty || texto2.isEmpty) {
+      setState(() {
+        resultado = 'Por favor ingresa ambos números.';
+      });
+      return;
+    }
 
-      num1 = double.parse(output);
-      operand = buttonText;
-      _output = "0";
-    } else if (buttonText == ".") {
-      if (_output.contains(".")) {
-        return;
-      } else {
-        _output = _output + buttonText;
-      }
-    } else if (buttonText == "=") {
-      // Validación: No hacer nada si no hay una operación pendiente
-      if (operand == "" || _output == "0" && prevOperand == "") {
-        return;
-      }
+    final double? num1 = double.tryParse(texto1);
+    final double? num2 = double.tryParse(texto2);
 
-      num2 = double.parse(output);
+    // Validar si son números válidos
+    if (num1 == null || num2 == null) {
+      setState(() {
+        resultado = 'Solo se permiten números.';
+      });
+      return;
+    }
 
-      if (operand == "+") _output = (num1 + num2).toString();
-      if (operand == "-") _output = (num1 - num2).toString();
-      if (operand == "x") _output = (num1 * num2).toString();
-      if (operand == "/") _output = (num1 / num2).toString();
+    double res;
 
-      num1 = 0;
-      num2 = 0;
-      prevOperand = operand;
-      operand = "";
-    } else {
-      if (_output == "0") _output = "";
-      _output = _output + buttonText;
+    switch (operacion) {
+      case '+':
+        res = num1 + num2;
+        break;
+      case '-':
+        res = num1 - num2;
+        break;
+      case '*':
+        res = num1 * num2;
+        break;
+      case '/':
+        if (num2 == 0) {
+          setState(() {
+            resultado = 'No se puede dividir entre cero.';
+          });
+          return;
+        }
+        res = num1 / num2;
+        break;
+      default:
+        res = 0;
     }
 
     setState(() {
-      // Formatear para no mostrar ".0" en números enteros
-      output = double.parse(_output).toStringAsFixed(2);
-      if (output.endsWith('.00')) {
-        output = output.substring(0, output.length - 3);
-      }
+      resultado = 'Este es el resultado: $res';
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: <Widget>[
-        Container(
-          alignment: Alignment.centerRight,
-          padding: const EdgeInsets.symmetric(
-            vertical: 24.0,
-            horizontal: 12.0,
-          ),
-          child: Text(
-            output,
-            style: const TextStyle(
-              fontSize: 48.0,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        const Expanded(
-          child: Divider(),
-        ),
-        Column(
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Calculadora Simple'),
+        centerTitle: true,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Row(
+            TextField(
+              controller: num1Controller,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Número 1',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 15),
+            TextField(
+              controller: num2Controller,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Número 2',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              alignment: WrapAlignment.center,
               children: [
-                buildButton("7"),
-                buildButton("8"),
-                buildButton("9"),
-                buildButton("/"),
+                ElevatedButton(
+                  onPressed: () => calcular('+'),
+                  child: const Text('➕ Sumar'),
+                ),
+                ElevatedButton(
+                  onPressed: () => calcular('-'),
+                  child: const Text('➖ Restar'),
+                ),
+                ElevatedButton(
+                  onPressed: () => calcular('*'),
+                  child: const Text('✖️ Multiplicar'),
+                ),
+                ElevatedButton(
+                  onPressed: () => calcular('/'),
+                  child: const Text('➗ Dividir'),
+                ),
               ],
             ),
-            Row(
-              children: [
-                buildButton("4"),
-                buildButton("5"),
-                buildButton("6"),
-                buildButton("x"),
-              ],
+            const SizedBox(height: 25),
+            Text(
+              resultado,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              textAlign: TextAlign.center,
             ),
-            Row(
-              children: [
-                buildButton("1"),
-                buildButton("2"),
-                buildButton("3"),
-                buildButton("-"),
-              ],
-            ),
-            Row(
-              children: [
-                buildButton("."),
-                buildButton("0"),
-                buildButton("00"),
-                buildButton("+"),
-              ],
-            ),
-            Row(
-              children: [
-                buildButton("AC"),
-                buildButton("="),
-              ],
-            )
           ],
-        )
-      ],
+        ),
+      ),
     );
   }
 }
-     
